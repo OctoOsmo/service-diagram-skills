@@ -92025,6 +92025,7 @@ function toViewerModel(model, name2) {
         type: r28.kind || "call",
         ...r28.isTagged("authenticated") ? { auth: true } : {},
         ...r28.getMetadata?.("idp") ? { idp: r28.getMetadata("idp") } : {},
+        ...r28.getMetadata?.("auth") ? { scheme: r28.getMetadata("auth") } : {},
         ...r28.isTagged("dead") ? { dead: true } : {},
         label: r28.title || "",
         ...description ? { description } : {},
@@ -92098,13 +92099,18 @@ for (const l20 of m19.links.filter((x16) => x16.type === "auth")) {
 for (const l20 of m19.links.filter((x16) => x16.auth)) {
   const what = `${name(l20.from)} \u2192 ${name(l20.to)}`;
   const dir2 = byId.get(l20.to)?.parent ? "in" : "out";
-  if (l20.idp && byId.get(l20.idp)?.kind !== "idp") errors2.push(`${what}: metadata idp '${l20.idp}' is not an idp element`);
+  if (l20.scheme && l20.idp) errors2.push(`${what}: metadata auth '${l20.scheme}' and idp '${l20.idp}' both set; keep one`);
+  else if (l20.scheme) continue;
+  else if (l20.idp && byId.get(l20.idp)?.kind !== "idp") errors2.push(`${what}: metadata idp '${l20.idp}' is not an idp element`);
   else if (l20.idp && !idpsBy[dir2].has(l20.idp)) warnings.push(`${what}: idp '${l20.idp}' has no ${dir2 === "in" ? `'${l20.idp} -[auth]-> service'` : `'service -[auth]-> ${l20.idp}'`} link`);
   else if (!l20.idp && idpsBy[dir2].size > 1) warnings.push(`${what}: ${idpsBy[dir2].size} identity providers ${dir2 === "in" ? "check callers" : "issue tokens"}; name this call's one with metadata { idp '<id>' }`);
 }
+for (const l20 of m19.links.filter((x16) => x16.scheme && !x16.auth)) warnings.push(`${name(l20.from)} \u2192 ${name(l20.to)}: metadata auth '${l20.scheme}' without #authenticated shows no lock`);
 var seen = /* @__PURE__ */ new Set();
 for (const l20 of m19.links) {
   const what = `${name(l20.from)} \u2192 ${name(l20.to)}`;
+  const other = l20.from === svcId ? l20.to : l20.to === svcId ? l20.from : null;
+  if (other && byId.get(other)?.kind !== "idp") warnings.push(`${what}: links to the service box itself; if a component in the code handles it, point the link at that component`);
   if (!LINK_TYPES.includes(l20.type)) errors2.push(`${what}: link kind '${l20.type}' is not drawn; use -[${LINK_TYPES.join("|")}]->`);
   if (!l20.label) warnings.push(`${what}: no title (the arrow label)`);
   else if (l20.label.length > 40) warnings.push(`${what}: title longer than 40 chars: '${l20.label}'`);
