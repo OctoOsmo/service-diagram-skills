@@ -92056,6 +92056,11 @@ var comps = m19.nodes.filter((n28) => n28.parent);
 var neighbours = m19.nodes.filter((n28) => !n28.parent);
 var byId = new Map(m19.nodes.map((n28) => [n28.id, n28]));
 var name = (id) => byId.get(id)?.label || id;
+for (const f20 of fs4.readdirSync(dir).filter((f21) => f21.endsWith(".c4"))) {
+  const text5 = fs4.readFileSync(path3.join(dir, f20), "utf8");
+  if (!text5.trim()) warnings.push(`${f20}: empty file next to the model; delete it`);
+  else if (/&(gt|lt|amp);/.test(text5)) errors2.push(`${f20}: HTML entity (&gt; &lt; &amp;) in the model; write the character itself`);
+}
 if (!m19.service.summary) warnings.push(`service: no summary (subtitle on the overview)`);
 if (!m19.service.description) warnings.push(`service: no description`);
 if (comps.length < 3) warnings.push(`${comps.length} components: too few to show how data is processed`);
